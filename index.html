@@ -1,0 +1,2232 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>컬러링크 1단계 - 태블릿 퍼즐 게임</title>
+
+  <!-- 태블릿 홈 화면 추가(웹 앱) 및 브라우저 테마 설정 -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="컬러링크 1단계" />
+  <meta name="theme-color" content="#FFFBF2" />
+
+  <!-- 인라인 SVG 파비콘 (별도 이미지 파일 없이 브라우저 탭 아이콘 표시) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23FFFBF2' stroke='%23EAE1CC' stroke-width='4'/%3E%3Ccircle cx='20' cy='20' r='9' fill='%23FF595E'/%3E%3Ccircle cx='44' cy='20' r='9' fill='%23FFCA3A'/%3E%3Ccircle cx='20' cy='44' r='9' fill='%231982C4'/%3E%3Ccircle cx='44' cy='44' r='9' fill='%238AC926'/%3E%3C/svg%3E" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Jua (타이틀) & Noto Sans KR (본문) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Jua"', '"Noto Sans KR"', 'sans-serif'],
+            sans: ['"Noto Sans KR"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FFFBF2',
+            paper: '#FFFFFF',
+            ink: '#2D3142',
+            muted: '#6E748A',
+            cRed: '#FF595E',
+            cBlue: '#1982C4',
+            cYellow: '#FFCA3A',
+            cGreen: '#8AC926',
+            cPurple: '#9B5DE5',
+            cOrange: '#FF924C',
+          },
+          boxShadow: {
+            card: '0 10px 30px -10px rgba(45, 49, 66, 0.10), 0 4px 10px -4px rgba(45, 49, 66, 0.05)',
+            btn: '0 6px 0 rgba(0, 0, 0, 0.14)',
+            'btn-sm': '0 4px 0 rgba(0, 0, 0, 0.12)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* 따뜻한 종이 도트 격자 배경 */
+    body {
+      background-color: #FFFBF2;
+      background-image: radial-gradient(#E5DEC9 1.5px, transparent 1.5px);
+      background-size: 24px 24px;
+      color: #2D3142;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      overscroll-behavior: none;
+    }
+
+    /* 입체감 있는 버튼 클릭 효과 */
+    .btn-tactile {
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease, filter 0.12s ease;
+    }
+    .btn-tactile:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.14);
+    }
+    .btn-tactile-sm {
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .btn-tactile-sm:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.12);
+    }
+
+    /* 퍼즐 보드 터치 스크롤 잠금 (태블릿 펜/손가락 드래그 최적화) */
+    #puzzle-board-wrap {
+      touch-action: none;
+      -ms-touch-action: none;
+    }
+
+    /* 홈 화면 미니 퍼즐 경로 애니메이션 */
+    @keyframes drawLine {
+      0% { stroke-dashoffset: 320; }
+      45% { stroke-dashoffset: 0; }
+      85% { stroke-dashoffset: 0; }
+      100% { stroke-dashoffset: 320; }
+    }
+    .hero-path-1 {
+      stroke-dasharray: 320;
+      animation: drawLine 5.5s ease-in-out infinite;
+    }
+    .hero-path-2 {
+      stroke-dasharray: 320;
+      animation: drawLine 5.5s ease-in-out 0.8s infinite;
+    }
+    .hero-path-3 {
+      stroke-dasharray: 320;
+      animation: drawLine 5.5s ease-in-out 1.6s infinite;
+    }
+
+    /* 확인 도장 찍히는 애니메이션 */
+    @keyframes stampPop {
+      0% { transform: scale(2.4) rotate(-25deg); opacity: 0; }
+      60% { transform: scale(0.92) rotate(-8deg); opacity: 1; }
+      100% { transform: scale(1) rotate(-10deg); opacity: 1; }
+    }
+    .animate-stamp {
+      animation: stampPop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 선이 겹칠 때 가벼운 흔들림 피드백 */
+    @keyframes boardShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      50% { transform: translateX(5px); }
+      75% { transform: translateX(-3px); }
+    }
+    .animate-shake {
+      animation: boardShake 0.25s ease-in-out;
+    }
+
+    /* 축하 꽃가루 애니메이션 */
+    @keyframes confettiFall {
+      0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(360px) rotate(720deg); opacity: 0; }
+    }
+    .confetti-piece {
+      position: absolute;
+      top: 0;
+      animation: confettiFall 2.2s ease-out forwards;
+      pointer-events: none;
+    }
+
+    /* 화면 전환 페이드인 */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .screen-enter {
+      animation: fadeIn 0.28s ease-out forwards;
+    }
+
+    /* 탭 바 스크롤바 숨김 */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="font-sans min-h-screen flex flex-col items-center justify-start">
+
+  <!-- 반응형 메인 컨테이너 -->
+  <div id="app" class="w-full max-w-5xl min-h-screen flex flex-col px-4 sm:px-6 py-4 sm:py-6">
+
+    <!-- ==================== 1. 초기 홈 화면 ==================== -->
+    <section id="screen-home" class="screen-enter flex-1 flex flex-col gap-5">
+
+      <!-- 학습지 스타일 상단 정보 바 -->
+      <header class="bg-white/95 backdrop-blur rounded-3xl shadow-card border-2 border-[#EFE8D8] px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <!-- 좌측: 오늘 날짜 & 이름 입력 -->
+        <div class="flex flex-wrap items-center gap-3 sm:gap-5">
+          <div class="flex items-center gap-2 bg-[#FFF6E0] text-[#B87A00] font-bold px-3.5 py-1.5 rounded-2xl border border-[#F5DFAA] text-sm sm:text-base">
+            <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <rect x="3" y="4" width="18" height="18" rx="3"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+            <span id="today-date">오늘 날짜</span>
+          </div>
+
+          <label class="flex items-center gap-2 text-sm sm:text-base font-bold text-ink">
+            <span class="text-muted">이름:</span>
+            <input
+              id="player-name-input"
+              type="text"
+              maxlength="12"
+              placeholder="이름 입력"
+              class="w-28 sm:w-36 bg-[#FAF7F0] border-b-2 border-[#D8CEB8] focus:border-cBlue focus:bg-white rounded-t-lg px-2.5 py-1 text-ink font-bold outline-none transition-colors"
+            />
+          </label>
+        </div>
+
+        <!-- 우측: 드라이브 연동 · 효과음 · 초기화 -->
+        <div class="flex items-center gap-2">
+          <button
+            id="btn-open-drive-settings"
+            type="button"
+            class="btn-tactile-sm flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-[#EEF8F0] hover:bg-[#DFF2E3] text-[#1E7E34] font-bold text-sm border border-[#BFE6C7] shadow-btn-sm"
+            title="Google 드라이브 결과 전송 설정"
+          >
+            <span class="text-base leading-none">☁️</span>
+            <span class="hidden sm:inline">드라이브 연동</span>
+            <span id="drive-status-dot" class="w-2 h-2 rounded-full bg-[#CBD5E1]"></span>
+          </button>
+
+          <button
+            id="btn-sound-toggle"
+            type="button"
+            class="btn-tactile-sm flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-[#F4F6FA] hover:bg-[#E9EEF7] text-ink font-bold text-sm border border-[#E2E7F0] shadow-btn-sm"
+            aria-label="효과음 켜기 또는 끄기"
+          >
+            <span id="sound-icon" class="text-lg leading-none">🔊</span>
+            <span id="sound-label" class="hidden sm:inline">효과음 켜짐</span>
+          </button>
+
+          <button
+            id="btn-reset-progress"
+            type="button"
+            class="btn-tactile-sm flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-[#FFF2F2] hover:bg-[#FFE4E4] text-cRed font-bold text-sm border border-[#FAD2D4] shadow-btn-sm"
+            title="진행 기록 초기화"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span class="hidden sm:inline">초기화</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- 메인 히어로 카드 & 실행 버튼 그리드 -->
+      <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+
+        <!-- 좌측/상단 히어로 카드 -->
+        <div class="lg:col-span-7 bg-white rounded-[2rem] shadow-card border-2 border-[#EFE8D8] p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden">
+          <div class="absolute -top-12 -right-12 w-40 h-40 rounded-full bg-cYellow/15 pointer-events-none"></div>
+          <div class="absolute -bottom-14 -left-10 w-44 h-44 rounded-full bg-cBlue/10 pointer-events-none"></div>
+
+          <div class="relative z-10 flex flex-col sm:flex-row items-center gap-6">
+            <!-- 타이틀 & 설명 -->
+            <div class="flex-1 text-center sm:text-left">
+              <div class="inline-flex items-center gap-1.5 bg-[#EDF7FF] text-cBlue font-bold text-xs sm:text-sm px-3.5 py-1 rounded-full border border-[#CBE7FF] mb-3">
+                <span>🎨</span>
+                <span>두뇌 쑥쑥 태블릿 퍼즐 학습지</span>
+              </div>
+              <h1 class="font-display text-4xl sm:text-5xl lg:text-[3.4rem] leading-tight text-ink tracking-tight">
+                컬러링크 <span class="text-cRed">1</span><span class="text-cBlue">단</span><span class="text-cGreen">계</span>
+              </h1>
+              <p class="mt-3 text-muted font-medium text-sm sm:text-base leading-relaxed">
+                같은 색 점끼리 선이 겹치지 않게 이어 보세요.<br class="hidden sm:inline" />
+                빈칸 없이 모든 점을 지나가면 성공!
+              </p>
+            </div>
+
+            <!-- 애니메이션 미니 퍼즐 미리보기 -->
+            <div class="w-44 h-44 sm:w-48 sm:h-48 shrink-0 bg-[#FFFBF2] rounded-3xl border-2 border-[#EAE1CC] p-3 shadow-inner flex items-center justify-center">
+              <svg viewBox="0 0 160 160" class="w-full h-full overflow-visible">
+                <g stroke="#E6DEC8" stroke-width="1.5" stroke-dasharray="3 3">
+                  <line x1="40" y1="8" x2="40" y2="152" />
+                  <line x1="80" y1="8" x2="80" y2="152" />
+                  <line x1="120" y1="8" x2="120" y2="152" />
+                  <line x1="8" y1="40" x2="152" y2="40" />
+                  <line x1="8" y1="80" x2="152" y2="80" />
+                  <line x1="8" y1="120" x2="152" y2="120" />
+                </g>
+                <g fill="#D5CCB8">
+                  <circle cx="20" cy="20" r="3"/><circle cx="60" cy="20" r="3"/><circle cx="100" cy="20" r="3"/><circle cx="140" cy="20" r="3"/>
+                  <circle cx="20" cy="60" r="3"/><circle cx="60" cy="60" r="3"/><circle cx="100" cy="60" r="3"/><circle cx="140" cy="60" r="3"/>
+                  <circle cx="20" cy="100" r="3"/><circle cx="60" cy="100" r="3"/><circle cx="100" cy="100" r="3"/><circle cx="140" cy="100" r="3"/>
+                  <circle cx="20" cy="140" r="3"/><circle cx="60" cy="140" r="3"/><circle cx="100" cy="140" r="3"/><circle cx="140" cy="140" r="3"/>
+                </g>
+                <path class="hero-path-1" d="M 20 20 L 140 20 L 140 60" fill="none" stroke="#FFCA3A" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+                <path class="hero-path-2" d="M 20 60 L 100 60" fill="none" stroke="#FF595E" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+                <path class="hero-path-3" d="M 20 100 L 20 140 L 140 140" fill="none" stroke="#1982C4" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+                <path class="hero-path-2" d="M 60 100 L 140 100" fill="none" stroke="#8AC926" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+
+                <circle cx="20" cy="20" r="11" fill="#FFCA3A" stroke="#fff" stroke-width="2.5"/>
+                <circle cx="140" cy="60" r="11" fill="#FFCA3A" stroke="#fff" stroke-width="2.5"/>
+                <circle cx="20" cy="60" r="11" fill="#FF595E" stroke="#fff" stroke-width="2.5"/>
+                <circle cx="100" cy="60" r="11" fill="#FF595E" stroke="#fff" stroke-width="2.5"/>
+                <circle cx="20" cy="100" r="11" fill="#1982C4" stroke="#fff" stroke-width="2.5"/>
+                <circle cx="140" cy="140" r="11" fill="#1982C4" stroke="#fff" stroke-width="2.5"/>
+                <circle cx="60" cy="100" r="11" fill="#8AC926" stroke="#fff" stroke-width="2.5"/>
+                <circle cx="140" cy="100" r="11" fill="#8AC926" stroke="#fff" stroke-width="2.5"/>
+              </svg>
+            </div>
+          </div>
+
+          <!-- 학습 진행률 요약 카드 -->
+          <div class="relative z-10 mt-6 bg-[#FFFBF2] rounded-2xl border-2 border-[#EFE6D2] p-4 sm:p-5">
+            <div class="flex items-center justify-between gap-3 mb-2.5">
+              <div class="flex items-center gap-2">
+                <span class="text-xl">🏆</span>
+                <span class="font-bold text-ink text-sm sm:text-base">나의 학습 진행률</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <span id="home-progress-text" class="font-display text-lg sm:text-xl text-cBlue">0 / 50 완료</span>
+                <div class="flex items-center gap-1 bg-white px-3 py-1 rounded-full border border-[#F5C6C8] text-cRed font-bold text-xs sm:text-sm shadow-sm">
+                  <span>🔴</span>
+                  <span>확인 도장 <strong id="home-stamp-count">0</strong>개</span>
+                </div>
+              </div>
+            </div>
+            <div class="w-full h-4 bg-[#EAE2D0] rounded-full overflow-hidden p-0.5">
+              <div id="home-progress-bar" class="h-full rounded-full bg-gradient-to-r from-cRed via-cYellow to-cGreen transition-all duration-500" style="width: 0%"></div>
+            </div>
+
+            <!-- 50문제 모두 완료 시 표시되는 수료증 버튼 -->
+            <button
+              id="btn-home-grand-cert"
+              type="button"
+              class="hidden btn-tactile-sm mt-3 w-full py-2.5 rounded-2xl bg-gradient-to-r from-[#FFCA3A] to-[#FF924C] text-ink font-display text-lg shadow-btn-sm border border-[#E6A800]"
+            >
+              🏆 50문제 완주 수료증 · 결과 전송 보기
+            </button>
+          </div>
+        </div>
+
+        <!-- 우측/하단 메인 실행 버튼 영역 -->
+        <div class="lg:col-span-5 flex flex-col justify-between gap-4">
+          <button
+            id="btn-start-game"
+            type="button"
+            class="btn-tactile flex-1 min-h-[120px] bg-gradient-to-br from-[#FF6B6B] to-[#FF4757] text-white rounded-[2rem] shadow-btn border-2 border-[#E83A4A] p-6 flex items-center justify-between gap-4 text-left"
+          >
+            <div>
+              <span class="inline-block text-xs sm:text-sm font-bold bg-white/20 px-3 py-0.5 rounded-full mb-2">바로 플레이</span>
+              <div id="btn-start-label" class="font-display text-3xl sm:text-4xl leading-none">게임 시작하기</div>
+              <p id="btn-start-sub" class="text-white/90 text-sm font-medium mt-1.5">1번 문제부터 차근차근 풀어봐요!</p>
+            </div>
+            <div class="w-16 h-16 rounded-2xl bg-white/20 flex items-center justify-center text-4xl shrink-0">
+              ▶
+            </div>
+          </button>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
+            <button
+              id="btn-open-stages"
+              type="button"
+              class="btn-tactile bg-gradient-to-br from-[#2E9AE0] to-[#1982C4] text-white rounded-[1.75rem] shadow-btn border-2 border-[#146DA6] p-5 flex items-center justify-between gap-4 text-left"
+            >
+              <div>
+                <div class="font-display text-2xl sm:text-3xl leading-tight">스테이지 선택</div>
+                <p class="text-white/85 text-xs sm:text-sm font-medium mt-0.5">1번 ~ 50번 문제 고르기</p>
+              </div>
+              <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center text-2xl shrink-0">
+                📋
+              </div>
+            </button>
+
+            <button
+              id="btn-open-rules"
+              type="button"
+              class="btn-tactile bg-gradient-to-br from-[#FFD65A] to-[#FFCA3A] text-ink rounded-[1.75rem] shadow-btn border-2 border-[#E6B022] p-5 flex items-center justify-between gap-4 text-left"
+            >
+              <div>
+                <div class="font-display text-2xl sm:text-3xl leading-tight">놀이 방법 보기</div>
+                <p class="text-ink/75 text-xs sm:text-sm font-bold mt-0.5">4가지 규칙을 확인해요</p>
+              </div>
+              <div class="w-12 h-12 rounded-2xl bg-white/45 flex items-center justify-center text-2xl shrink-0">
+                📖
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <footer class="text-center text-xs sm:text-sm text-muted font-medium py-1">
+        💡 태블릿에서 손가락이나 애플펜슬 · S펜으로 점을 쭉 이어서 풀어 보세요!
+      </footer>
+    </section>
+
+    <!-- ==================== 2. 스테이지 선택 화면 ==================== -->
+    <section id="screen-stages" class="hidden screen-enter flex-1 flex flex-col gap-4">
+      <div class="bg-white rounded-3xl shadow-card border-2 border-[#EFE8D8] px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
+        <button
+          id="btn-stages-home"
+          type="button"
+          class="btn-tactile-sm flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-[#FFF6E0] hover:bg-[#FFEDC2] text-[#9E6800] font-bold text-sm sm:text-base border border-[#F2D99C] shadow-btn-sm"
+        >
+          <span>🏠</span>
+          <span>처음으로</span>
+        </button>
+
+        <h2 class="font-display text-2xl sm:text-3xl text-ink">스테이지 선택</h2>
+
+        <div class="bg-[#EDF7FF] text-cBlue font-bold px-3.5 py-1.5 rounded-2xl border border-[#CBE7FF] text-sm sm:text-base">
+          <span id="stages-cleared-badge">0 / 50</span>
+        </div>
+      </div>
+
+      <!-- 5쪽 페이지 탭 -->
+      <div class="bg-white rounded-3xl shadow-card border-2 border-[#EFE8D8] p-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <button data-page="0" class="stage-tab flex-1 min-w-[110px] py-2.5 px-3 rounded-2xl font-bold text-sm sm:text-base transition-all">1쪽 (1~10)</button>
+        <button data-page="1" class="stage-tab flex-1 min-w-[110px] py-2.5 px-3 rounded-2xl font-bold text-sm sm:text-base transition-all">2쪽 (11~20)</button>
+        <button data-page="2" class="stage-tab flex-1 min-w-[110px] py-2.5 px-3 rounded-2xl font-bold text-sm sm:text-base transition-all">3쪽 (21~30)</button>
+        <button data-page="3" class="stage-tab flex-1 min-w-[110px] py-2.5 px-3 rounded-2xl font-bold text-sm sm:text-base transition-all">4쪽 (31~40)</button>
+        <button data-page="4" class="stage-tab flex-1 min-w-[110px] py-2.5 px-3 rounded-2xl font-bold text-sm sm:text-base transition-all">5쪽 (41~50)</button>
+      </div>
+
+      <!-- 스테이지 카드 그리드 -->
+      <div id="stage-grid" class="flex-1 grid grid-cols-2 sm:grid-cols-5 gap-3 sm:gap-4 content-start py-1"></div>
+    </section>
+
+    <!-- ==================== 3. 퍼즐 게임 플레이 화면 ==================== -->
+    <section id="screen-game" class="hidden screen-enter flex-1 flex flex-col gap-3.5">
+
+      <!-- 상단 네비게이션 및 현황 바 -->
+      <div class="bg-white rounded-3xl shadow-card border-2 border-[#EFE8D8] px-3.5 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2">
+          <button
+            id="btn-game-home"
+            type="button"
+            class="btn-tactile-sm px-3.5 py-2 rounded-2xl bg-[#FFF6E0] hover:bg-[#FFEDC2] text-[#9E6800] font-bold text-sm border border-[#F2D99C] shadow-btn-sm"
+          >
+            🏠 홈
+          </button>
+          <button
+            id="btn-game-stages"
+            type="button"
+            class="btn-tactile-sm px-3.5 py-2 rounded-2xl bg-[#EDF7FF] hover:bg-[#DCEEFF] text-cBlue font-bold text-sm border border-[#CBE7FF] shadow-btn-sm"
+          >
+            📋 목록
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span id="game-stage-title" class="font-display text-2xl sm:text-3xl text-ink">1단계 - #1</span>
+          <span id="game-grid-badge" class="text-xs sm:text-sm font-bold px-2.5 py-0.5 rounded-full bg-[#F3F4F6] text-muted border border-[#E5E7EB]">4×4</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <div class="flex items-center gap-1.5 bg-[#F4FAEC] text-[#5B8E14] border border-[#D4EEAE] px-3 py-1.5 rounded-2xl text-xs sm:text-sm font-bold">
+            <span>색상 연결</span>
+            <span id="status-colors" class="font-display text-base">0/3</span>
+          </div>
+          <div class="flex items-center gap-1.5 bg-[#F5F2FF] text-cPurple border border-[#DFD4FF] px-3 py-1.5 rounded-2xl text-xs sm:text-sm font-bold">
+            <span>채운 칸</span>
+            <span id="status-cells" class="font-display text-base">0/16</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 빈칸 경고 배너 -->
+      <div id="empty-cells-banner" class="hidden bg-[#FFF4E0] border-2 border-cYellow text-[#9A6500] rounded-2xl px-4 py-2.5 text-center font-bold text-sm sm:text-base shadow-sm">
+        ⚠️ 빈칸 없이 모든 칸을 다 지나가야 해요! 선을 다시 이어 보세요.
+      </div>
+
+      <!-- 중앙 퍼즐 보드 영역 -->
+      <div class="flex-1 flex items-center justify-center py-1">
+        <div
+          id="puzzle-board-wrap"
+          class="relative w-full max-w-[440px] sm:max-w-[500px] aspect-square bg-white rounded-[2rem] shadow-card border-4 border-[#EAE1CC] p-3 sm:p-4 flex items-center justify-center"
+        >
+          <svg
+            id="puzzle-svg"
+            class="w-full h-full overflow-visible select-none"
+            viewBox="0 0 400 400"
+            aria-label="컬러링크 퍼즐 보드"
+          ></svg>
+        </div>
+      </div>
+
+      <!-- 하단 태블릿 조작 툴바 -->
+      <div class="bg-white rounded-3xl shadow-card border-2 border-[#EFE8D8] p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2">
+          <button
+            id="btn-prev-stage"
+            type="button"
+            class="btn-tactile-sm px-3.5 sm:px-4 py-2.5 rounded-2xl bg-[#F4F6FA] hover:bg-[#E7ECF5] disabled:opacity-40 text-ink font-bold text-sm sm:text-base border border-[#DCE2EE] shadow-btn-sm"
+          >
+            ◀ 이전
+          </button>
+          <button
+            id="btn-next-stage"
+            type="button"
+            class="btn-tactile-sm px-3.5 sm:px-4 py-2.5 rounded-2xl bg-[#F4F6FA] hover:bg-[#E7ECF5] disabled:opacity-40 text-ink font-bold text-sm sm:text-base border border-[#DCE2EE] shadow-btn-sm"
+          >
+            다음 ▶
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="btn-undo"
+            type="button"
+            class="btn-tactile-sm px-3.5 sm:px-4 py-2.5 rounded-2xl bg-[#FFF8E6] hover:bg-[#FFEFCA] text-[#A86B00] font-bold text-sm sm:text-base border border-[#F2D99C] shadow-btn-sm"
+          >
+            ↩ 되돌리기
+          </button>
+          <button
+            id="btn-reset"
+            type="button"
+            class="btn-tactile-sm px-3.5 sm:px-4 py-2.5 rounded-2xl bg-[#FFF0F1] hover:bg-[#FFE0E2] text-cRed font-bold text-sm sm:text-base border border-[#F7C6C9] shadow-btn-sm"
+          >
+            🔄 다시하기
+          </button>
+          <button
+            id="btn-hint"
+            type="button"
+            class="btn-tactile-sm px-3.5 sm:px-4 py-2.5 rounded-2xl bg-[#F2FAEA] hover:bg-[#E4F5D3] text-[#558A10] font-bold text-sm sm:text-base border border-[#CBEB9F] shadow-btn-sm"
+          >
+            💡 힌트
+          </button>
+          <button
+            id="btn-toggle-answer"
+            type="button"
+            class="btn-tactile-sm px-3.5 sm:px-4 py-2.5 rounded-2xl bg-[#F3EEFF] hover:bg-[#E6DCFF] text-cPurple font-bold text-sm sm:text-base border border-[#D7C4FF] shadow-btn-sm"
+          >
+            👁 정답 보기
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ==================== 모달 팝업 ==================== -->
+
+  <!-- 1. 놀이 방법 모달 -->
+  <div id="modal-rules" class="hidden fixed inset-0 z-50 bg-ink/45 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-[2rem] shadow-2xl border-2 border-[#EFE8D8] max-w-lg w-full p-6 sm:p-8 screen-enter">
+      <div class="flex items-center justify-between mb-5">
+        <h3 class="font-display text-3xl text-ink flex items-center gap-2">
+          <span>📖</span>
+          <span>놀이 방법</span>
+        </h3>
+        <button id="btn-close-rules-x" type="button" class="w-10 h-10 rounded-full bg-[#F4F5F7] hover:bg-[#E5E7EB] text-ink font-bold text-lg">✕</button>
+      </div>
+
+      <ol class="space-y-3.5 text-ink font-medium text-base">
+        <li class="flex items-start gap-3 bg-[#FFFBF2] p-3.5 rounded-2xl border border-[#EFE6D2]">
+          <span class="w-7 h-7 rounded-full bg-cRed text-white font-display flex items-center justify-center shrink-0">1</span>
+          <span>같은 색 점끼리 <strong>손가락이나 펜</strong>으로 이어 주세요.</span>
+        </li>
+        <li class="flex items-start gap-3 bg-[#FFFBF2] p-3.5 rounded-2xl border border-[#EFE6D2]">
+          <span class="w-7 h-7 rounded-full bg-cBlue text-white font-display flex items-center justify-center shrink-0">2</span>
+          <span>선이 서로 <strong>겹치지 않게</strong> 연결해 주세요.</span>
+        </li>
+        <li class="flex items-start gap-3 bg-[#FFFBF2] p-3.5 rounded-2xl border border-[#EFE6D2]">
+          <span class="w-7 h-7 rounded-full bg-cGreen text-white font-display flex items-center justify-center shrink-0">3</span>
+          <span><strong>빈칸 없이 모든 점</strong>을 다 지나가야 합니다.</span>
+        </li>
+        <li class="flex items-start gap-3 bg-[#FFFBF2] p-3.5 rounded-2xl border border-[#EFE6D2]">
+          <span class="w-7 h-7 rounded-full bg-cYellow text-ink font-display flex items-center justify-center shrink-0">4</span>
+          <span>천천히 생각해 보고 연결해 보세요. (점을 톡 누르면 그 색 선만 지워져요!)</span>
+        </li>
+      </ol>
+
+      <button
+        id="btn-close-rules"
+        type="button"
+        class="btn-tactile mt-6 w-full py-3.5 rounded-2xl bg-cBlue text-white font-display text-xl shadow-btn"
+      >
+        알겠어요!
+      </button>
+    </div>
+  </div>
+
+  <!-- 2. 진행 기록 초기화 확인 모달 -->
+  <div id="modal-reset-confirm" class="hidden fixed inset-0 z-50 bg-ink/45 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-[2rem] shadow-2xl border-2 border-[#EFE8D8] max-w-sm w-full p-6 text-center screen-enter">
+      <div class="text-5xl mb-3">🧹</div>
+      <h3 class="font-display text-2xl text-ink mb-2">진행 기록을 초기화할까요?</h3>
+      <p class="text-muted text-sm font-medium mb-6">
+        지금까지 모은 확인 도장과 완료 기록이 모두 지워집니다.
+      </p>
+      <div class="grid grid-cols-2 gap-3">
+        <button id="btn-cancel-reset" type="button" class="btn-tactile-sm py-3 rounded-2xl bg-[#F4F6FA] text-ink font-bold border border-[#DCE2EE] shadow-btn-sm">
+          취소
+        </button>
+        <button id="btn-confirm-reset" type="button" class="btn-tactile-sm py-3 rounded-2xl bg-cRed text-white font-bold shadow-btn-sm">
+          초기화하기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 문제 완료 축하 모달 -->
+  <div id="modal-clear" class="hidden fixed inset-0 z-50 bg-ink/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-hidden">
+    <div id="confetti-container" class="fixed inset-0 pointer-events-none overflow-hidden"></div>
+    <div class="relative bg-white rounded-[2.2rem] shadow-2xl border-4 border-[#FFE08A] max-w-md w-full p-7 text-center screen-enter">
+      <div class="mx-auto w-32 h-32 rounded-full border-[5px] border-cRed flex flex-col items-center justify-center text-cRed bg-[#FFF5F5] shadow-inner mb-4 animate-stamp">
+        <span class="font-display text-3xl leading-none">확인</span>
+        <span class="text-xs font-black tracking-tight mt-1 border-t border-cRed/40 pt-1 px-2">참 잘했어요!</span>
+      </div>
+
+      <h3 id="clear-title" class="font-display text-3xl text-ink mb-1">1번 문제 완료!</h3>
+      <p id="clear-subtitle" class="text-muted font-medium text-sm sm:text-base mb-6">
+        모든 색을 빈칸 없이 완벽하게 연결했어요!
+      </p>
+
+      <div class="flex flex-col gap-3">
+        <button
+          id="btn-clear-next"
+          type="button"
+          class="btn-tactile w-full py-4 rounded-2xl bg-gradient-to-r from-[#8AC926] to-[#6AB01A] text-white font-display text-2xl shadow-btn"
+        >
+          다음 문제 풀기 ▶
+        </button>
+        <button
+          id="btn-clear-home"
+          type="button"
+          class="btn-tactile-sm w-full py-3 rounded-2xl bg-[#FFF6E0] text-[#9E6800] font-bold text-base border border-[#F2D99C] shadow-btn-sm"
+        >
+          🏠 홈으로 가기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. 힌트 및 정답 미리보기 모달 (보드 상태를 바꾸지 않음) -->
+  <div id="modal-preview" class="hidden fixed inset-0 z-50 bg-ink/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-[2rem] shadow-2xl border-2 border-[#EFE8D8] max-w-md w-full p-5 sm:p-6 screen-enter" onclick="event.stopPropagation()">
+      <div class="flex items-start justify-between gap-3 mb-3">
+        <div>
+          <span id="preview-badge" class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-[#F2FAEA] text-[#558A10] border border-[#CBEB9F] mb-1.5">
+            💡 힌트 미리보기
+          </span>
+          <h3 id="preview-title" class="font-display text-2xl text-ink leading-snug">빨강 길 힌트</h3>
+          <p id="preview-subtitle" class="text-xs sm:text-sm text-muted font-medium mt-0.5">잠깐 보고 직접 그려보세요!</p>
+        </div>
+        <button id="btn-preview-close-x" type="button" class="w-10 h-10 rounded-full bg-[#F4F5F7] hover:bg-[#E5E7EB] text-ink font-bold text-lg shrink-0">✕</button>
+      </div>
+
+      <div class="w-full max-w-[340px] mx-auto aspect-square bg-[#FFFBF2] rounded-3xl border-2 border-[#EAE1CC] p-3 flex items-center justify-center my-3 shadow-inner">
+        <svg id="preview-svg" class="w-full h-full overflow-visible select-none" viewBox="0 0 400 400" aria-label="힌트 및 정답 미리보기"></svg>
+      </div>
+
+      <div class="flex items-center gap-2.5 mt-4">
+        <button
+          id="btn-preview-next-color"
+          type="button"
+          class="btn-tactile-sm flex-1 py-3 rounded-2xl bg-[#FFF6E0] hover:bg-[#FFEDC2] text-[#9E6800] font-bold text-sm sm:text-base border border-[#F2D99C] shadow-btn-sm"
+        >
+          🎨 다른 색 보기
+        </button>
+        <button
+          id="btn-preview-close"
+          type="button"
+          class="btn-tactile-sm flex-1 py-3 rounded-2xl bg-cBlue hover:brightness-105 text-white font-display text-lg shadow-btn-sm"
+        >
+          닫기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. 50문제 전체 완주 축하 및 결과 전송 모달 -->
+  <div id="modal-grand-clear" class="hidden fixed inset-0 z-50 bg-ink/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div id="grand-confetti-container" class="fixed inset-0 pointer-events-none overflow-hidden"></div>
+    <div class="relative bg-white rounded-[2.2rem] shadow-2xl border-4 border-[#FFCA3A] max-w-lg w-full p-6 sm:p-8 text-center screen-enter my-auto">
+      <div class="relative mx-auto w-32 h-32 mb-3 flex items-center justify-center">
+        <div class="w-28 h-28 rounded-full bg-gradient-to-br from-[#FFF6CC] to-[#FFE07D] border-4 border-[#FFCA3A] flex items-center justify-center text-6xl shadow-inner">
+          🏆
+        </div>
+        <div class="absolute -right-4 -bottom-1 w-16 h-16 rounded-full border-[3.5px] border-cRed bg-[#FFF5F5] text-cRed flex flex-col items-center justify-center shadow-md animate-stamp">
+          <span class="font-display text-sm leading-none">1단계</span>
+          <span class="font-black text-[10px] leading-tight">수료</span>
+        </div>
+      </div>
+
+      <span class="inline-block px-3.5 py-1 rounded-full bg-[#FFF6D6] text-[#B87A00] font-bold text-xs sm:text-sm border border-[#F5DFAA] mb-2">
+        🎉 컬러링크 1단계 50문제 올클리어!
+      </span>
+      <h3 class="font-display text-3xl sm:text-4xl text-ink leading-tight">
+        <span id="grand-player-name" class="text-cBlue">어린이</span>님,<br />정말 대단해요!
+      </h3>
+      <p class="text-muted font-medium text-sm sm:text-base mt-1.5 mb-5">
+        50개의 퍼즐을 끝까지 포기하지 않고 모두 완성했어요!
+      </p>
+
+      <div class="bg-[#FFFBF2] rounded-3xl border-2 border-[#EFE6D2] p-4 sm:p-5 text-left space-y-2.5 mb-4">
+        <div class="flex items-center justify-between text-sm sm:text-base">
+          <span class="text-muted font-bold">👤 이름</span>
+          <span id="grand-stat-name" class="font-black text-ink">이름 미입력</span>
+        </div>
+        <div class="flex items-center justify-between text-sm sm:text-base">
+          <span class="text-muted font-bold">⏰ 완성 시각</span>
+          <span id="grand-stat-time" class="font-bold text-ink">-</span>
+        </div>
+        <div class="flex items-center justify-between text-sm sm:text-base">
+          <span class="text-muted font-bold">🎯 스스로 푼 정답률</span>
+          <span id="grand-stat-accuracy" class="font-display text-xl text-cGreen">100% (50/50)</span>
+        </div>
+        <div class="flex items-center justify-between text-xs sm:text-sm pt-2 border-t border-[#EAE1CC] text-muted font-medium">
+          <span>💡 힌트 <strong id="grand-stat-hint" class="text-ink">0</strong>문제 · 👁 정답보기 <strong id="grand-stat-answer" class="text-ink">0</strong>문제</span>
+          <span>⏱ <strong id="grand-stat-duration" class="text-ink">0분 0초</strong></span>
+        </div>
+      </div>
+
+      <div id="grand-send-status" class="rounded-2xl px-4 py-2.5 text-xs sm:text-sm font-bold mb-5 bg-[#F4F6FA] text-muted border border-[#E2E7F0]">
+        ☁️ 결과 전송 상태를 확인 중입니다...
+      </div>
+
+      <div class="flex flex-col gap-2.5">
+        <div class="grid grid-cols-2 gap-2.5">
+          <button
+            id="btn-grand-resend"
+            type="button"
+            class="btn-tactile-sm py-3 rounded-2xl bg-[#EEF8F0] hover:bg-[#DFF2E3] text-[#1E7E34] font-bold text-sm border border-[#BFE6C7] shadow-btn-sm"
+          >
+            ☁️ 드라이브 전송
+          </button>
+          <button
+            id="btn-grand-copy"
+            type="button"
+            class="btn-tactile-sm py-3 rounded-2xl bg-[#EDF7FF] hover:bg-[#DCEEFF] text-cBlue font-bold text-sm border border-[#CBE7FF] shadow-btn-sm"
+          >
+            📋 결과 복사
+          </button>
+        </div>
+        <button
+          id="btn-grand-home"
+          type="button"
+          class="btn-tactile w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#FF6B6B] to-[#FF4757] text-white font-display text-xl shadow-btn"
+        >
+          🏠 홈으로 돌아가기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. Google 드라이브 결과 수집 설정 모달 -->
+  <div id="modal-drive-settings" class="hidden fixed inset-0 z-50 bg-ink/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-[2rem] shadow-2xl border-2 border-[#EFE8D8] max-w-xl w-full p-6 sm:p-7 screen-enter my-auto" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-display text-2xl sm:text-3xl text-ink flex items-center gap-2">
+          <span>☁️</span>
+          <span>Google 드라이브 결과 전송 설정</span>
+        </h3>
+        <button id="btn-close-drive-x" type="button" class="w-10 h-10 rounded-full bg-[#F4F5F7] hover:bg-[#E5E7EB] text-ink font-bold text-lg">✕</button>
+      </div>
+
+      <p class="text-sm text-muted font-medium leading-relaxed mb-4">
+        50문제를 모두 완료하면 <strong>이름, 완성 시각, 스스로 푼 정답률, 힌트·정답보기 사용 수, 풀이 시간</strong>이 내 Google 드라이브의 <strong>구글 스프레드시트</strong>에 자동으로 기록됩니다.
+      </p>
+
+      <div class="mb-4">
+        <label for="input-webhook-url" class="block text-sm font-bold text-ink mb-1.5">
+          Google Apps Script 웹 앱 URL
+        </label>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input
+            id="input-webhook-url"
+            type="url"
+            placeholder="https://script.google.com/macros/s/.../exec"
+            class="flex-1 bg-[#FAF7F0] border-2 border-[#E2D9C5] focus:border-cBlue focus:bg-white rounded-2xl px-3.5 py-2.5 text-sm font-medium text-ink outline-none"
+          />
+          <button
+            id="btn-save-webhook"
+            type="button"
+            class="btn-tactile-sm px-5 py-2.5 rounded-2xl bg-cBlue text-white font-bold text-sm shadow-btn-sm shrink-0"
+          >
+            저장
+          </button>
+        </div>
+      </div>
+
+      <div id="drive-settings-toast" class="hidden rounded-2xl px-4 py-2.5 text-xs sm:text-sm font-bold mb-4"></div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-5">
+        <button
+          id="btn-test-webhook"
+          type="button"
+          class="btn-tactile-sm py-2.5 px-3 rounded-2xl bg-[#EEF8F0] hover:bg-[#DFF2E3] text-[#1E7E34] font-bold text-sm border border-[#BFE6C7] shadow-btn-sm"
+        >
+          🚀 드라이브로 테스트 전송
+        </button>
+        <button
+          id="btn-preview-grand"
+          type="button"
+          class="btn-tactile-sm py-2.5 px-3 rounded-2xl bg-[#FFF6E0] hover:bg-[#FFEDC2] text-[#9E6800] font-bold text-sm border border-[#F2D99C] shadow-btn-sm"
+        >
+          🏆 50문제 완주 화면 미리보기
+        </button>
+      </div>
+
+      <div class="bg-[#FFFBF2] rounded-2xl border border-[#EFE6D2] p-4 text-xs sm:text-sm space-y-2 text-ink">
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <span class="font-bold text-ink">📌 1분 만에 내 Google 드라이브 연결하기</span>
+          <button
+            id="btn-copy-gas-code"
+            type="button"
+            class="btn-tactile-sm px-3 py-1.5 rounded-xl bg-white hover:bg-[#F3F4F6] text-cBlue font-bold text-xs border border-[#CBE2F5] shadow-sm"
+          >
+            📋 Apps Script 코드 복사
+          </button>
+        </div>
+        <ol class="list-decimal list-inside space-y-1 text-muted font-medium leading-relaxed">
+          <li>내 <strong>Google 드라이브</strong>에서 새 <strong>Google 스프레드시트</strong>를 만듭니다.</li>
+          <li>상단 메뉴 <strong>확장 프로그램 → Apps Script</strong>를 열고 위 <strong>[코드 복사]</strong> 내용을 붙여넣습니다.</li>
+          <li>우측 상단 <strong>배포 → 새 배포 → 웹 앱</strong> 선택, 액세스 권한을 <strong>모든 사용자</strong>로 배포합니다.</li>
+          <li>생성된 <strong>웹 앱 URL</strong>을 위 입력칸에 붙여넣고 <strong>저장</strong>을 누르면 완료!</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 게임 엔진 & 퍼즐 데이터 ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ============================================================
+         1. 상수 및 색상 팔레트
+      ============================================================ */
+      const STORAGE_KEY = 'colorlink_level1_save_v1';
+
+      // [GitHub 업로드 전 선택 설정]
+      // 배포한 Google Apps Script 웹 앱 URL을 아래 작은따옴표 안에 넣어두면
+      // 학생들이 별도 설정을 하지 않아도 50문제 완주 시 내 드라이브로 자동 전송됩니다.
+      const DEFAULT_WEBHOOK_URL = '';
+
+      // 내 Google 드라이브(스프레드시트)에 결과를 기록하는 Apps Script 코드
+      const GAS_SCRIPT_CODE = [
+        'function doPost(e) {',
+        '  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();',
+        '  if (sheet.getLastRow() === 0) {',
+        '    sheet.appendRow(["전송 시각", "이름", "완성 시각", "완료 문제 수", "스스로 푼 문제 수", "정답률(%)", "힌트 사용 문제", "정답보기 사용 문제", "총 풀이 시간"]);',
+        '  }',
+        '  var data = JSON.parse(e.postData.contents);',
+        '  sheet.appendRow([',
+        '    new Date(),',
+        '    data.name || "이름 미입력",',
+        '    data.completedAt || "",',
+        '    data.clearedCount + " / 50",',
+        '    data.selfSolvedCount + " / 50",',
+        '    data.accuracyRate + "%",',
+        '    data.hintCount + "문제",',
+        '    data.answerCount + "문제",',
+        '    data.playTimeText || ""',
+        '  ]);',
+        '  return ContentService.createTextOutput(JSON.stringify({ status: "ok" })).setMimeType(ContentService.MimeType.JSON);',
+        '}'
+      ].join('\n');
+
+      const PALETTE = [
+        { id: 'red',    name: '빨강', hex: '#FF595E', light: '#FFE3E4' },
+        { id: 'blue',   name: '파랑', hex: '#1982C4', light: '#DDF0FC' },
+        { id: 'yellow', name: '노랑', hex: '#FFCA3A', light: '#FFF4D1' },
+        { id: 'green',  name: '초록', hex: '#8AC926', light: '#E9F7D4' },
+        { id: 'purple', name: '보라', hex: '#9B5DE5', light: '#EFE3FF' },
+        { id: 'orange', name: '주황', hex: '#FF924C', light: '#FFE8D9' },
+      ];
+
+      /* ============================================================
+         2. Web Audio API 효과음 엔진 (외부 음원 파일 불필요)
+      ============================================================ */
+      const SoundFX = {
+        ctx: null,
+        enabled: true,
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        },
+        playTone(freq, duration = 0.1, type = 'sine', volume = 0.12, delay = 0) {
+          if (!this.enabled) return;
+          try {
+            this.init();
+            if (!this.ctx) return;
+            const now = this.ctx.currentTime + delay;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(volume, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + duration);
+          } catch (_) {}
+        },
+        pop() { this.playTone(520, 0.07, 'sine', 0.1); },
+        step(len) { this.playTone(360 + Math.min(len, 12) * 28, 0.06, 'triangle', 0.08); },
+        connect() {
+          this.playTone(587.33, 0.11, 'sine', 0.14, 0);
+          this.playTone(880.00, 0.16, 'sine', 0.14, 0.08);
+        },
+        block() { this.playTone(180, 0.12, 'sawtooth', 0.07); },
+        clear() {
+          const notes = [523.25, 659.25, 783.99, 1046.50];
+          notes.forEach((n, i) => this.playTone(n, 0.22, 'triangle', 0.14, i * 0.09));
+        },
+        click() { this.playTone(440, 0.05, 'sine', 0.07); }
+      };
+
+      /* ============================================================
+         3. 50개 스테이지 퍼즐 생성기 (100% 해답 검증)
+            - 1번 문제: 컬러링크 1단계 PDF 1번 문제와 동일
+            - 2~15번: 4x4 (3색)
+            - 16~30번: 4x4 (3~4색)
+            - 31~50번: 5x5 (4~5색)
+      ============================================================ */
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0;
+          a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function generateHamiltonianPath(size, rng) {
+        const total = size * size;
+        const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+        for (let attempt = 0; attempt < 40; attempt++) {
+          const startR = Math.floor(rng() * size);
+          const startC = Math.floor(rng() * size);
+          const visited = Array.from({ length: size }, () => Array(size).fill(false));
+          const path = [[startR, startC]];
+          visited[startR][startC] = true;
+          let steps = 0;
+
+          function degree(r, c) {
+            let d = 0;
+            for (const [dr, dc] of dirs) {
+              const nr = r + dr, nc = c + dc;
+              if (nr >= 0 && nr < size && nc >= 0 && nc < size && !visited[nr][nc]) d++;
+            }
+            return d;
+          }
+
+          function dfs(r, c) {
+            if (path.length === total) return true;
+            if (++steps > 2500) return false;
+
+            const neighbors = [];
+            for (const [dr, dc] of dirs) {
+              const nr = r + dr, nc = c + dc;
+              if (nr >= 0 && nr < size && nc >= 0 && nc < size && !visited[nr][nc]) {
+                neighbors.push({ r: nr, c: nc, deg: degree(nr, nc), rnd: rng() });
+              }
+            }
+            neighbors.sort((a, b) => (a.deg - b.deg) || (a.rnd - b.rnd));
+
+            for (const nb of neighbors) {
+              visited[nb.r][nb.c] = true;
+              path.push([nb.r, nb.c]);
+              if (dfs(nb.r, nb.c)) return true;
+              path.pop();
+              visited[nb.r][nb.c] = false;
+            }
+            return false;
+          }
+
+          if (dfs(startR, startC)) return path;
+        }
+
+        const fallback = [];
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            fallback.push([r, r % 2 === 0 ? c : size - 1 - c]);
+          }
+        }
+        return fallback;
+      }
+
+      function partitionPath(hamPath, numColors, rng) {
+        const total = hamPath.length;
+        const minLen = 3;
+        const extra = total - numColors * minLen;
+        const lengths = Array(numColors).fill(minLen);
+
+        for (let i = 0; i < extra; i++) {
+          const idx = Math.floor(rng() * numColors);
+          lengths[idx]++;
+        }
+
+        const segments = [];
+        let cursor = 0;
+        for (let i = 0; i < numColors; i++) {
+          segments.push(hamPath.slice(cursor, cursor + lengths[i]));
+          cursor += lengths[i];
+        }
+        return segments;
+      }
+
+      function verifyPuzzle(size, solutionPaths) {
+        const seen = new Set();
+        for (const path of solutionPaths) {
+          if (path.length < 3) return false;
+          for (let i = 0; i < path.length; i++) {
+            const [r, c] = path[i];
+            if (r < 0 || r >= size || c < 0 || c >= size) return false;
+            const key = `${r},${c}`;
+            if (seen.has(key)) return false;
+            seen.add(key);
+            if (i > 0) {
+              const [pr, pc] = path[i - 1];
+              if (Math.abs(r - pr) + Math.abs(c - pc) !== 1) return false;
+            }
+          }
+        }
+        return seen.size === size * size;
+      }
+
+      function buildPuzzleBank() {
+        const bank = [];
+
+        // 1번 문제: 컬러링크 1단계 PDF #1 (4x4, 4색)
+        const stage1Solutions = [
+          { colorIdx: 2, path: [[0,0],[0,1],[0,2],[0,3],[1,3]] }, // 노랑
+          { colorIdx: 0, path: [[1,0],[1,1],[1,2]] },             // 빨강
+          { colorIdx: 3, path: [[2,1],[2,2],[2,3]] },             // 초록
+          { colorIdx: 1, path: [[2,0],[3,0],[3,1],[3,2],[3,3]] }, // 파랑
+        ];
+        bank.push({
+          id: 1,
+          size: 4,
+          colors: stage1Solutions.map(s => ({
+            color: PALETTE[s.colorIdx],
+            start: s.path[0],
+            end: s.path[s.path.length - 1],
+            solution: s.path
+          }))
+        });
+
+        for (let id = 2; id <= 50; id++) {
+          let size = 4;
+          let numColors = 3;
+          if (id <= 15) {
+            size = 4;
+            numColors = 3;
+          } else if (id <= 30) {
+            size = 4;
+            numColors = (id % 2 === 0) ? 4 : 3;
+          } else {
+            size = 5;
+            numColors = (id <= 40) ? 4 : 5;
+          }
+
+          const rng = mulberry32(id * 9187 + 1337);
+          const ham = generateHamiltonianPath(size, rng);
+          const segments = partitionPath(ham, numColors, rng);
+
+          if (!verifyPuzzle(size, segments)) {
+            throw new Error(`Puzzle verification failed for stage ${id}`);
+          }
+
+          const colorOrder = [0, 1, 2, 3, 4, 5];
+          for (let i = colorOrder.length - 1; i > 0; i--) {
+            const j = Math.floor(rng() * (i + 1));
+            [colorOrder[i], colorOrder[j]] = [colorOrder[j], colorOrder[i]];
+          }
+
+          bank.push({
+            id,
+            size,
+            colors: segments.map((seg, idx) => ({
+              color: PALETTE[colorOrder[idx]],
+              start: seg[0],
+              end: seg[seg.length - 1],
+              solution: seg
+            }))
+          });
+        }
+
+        return bank;
+      }
+
+      const PUZZLES = buildPuzzleBank();
+
+      /* ============================================================
+         4. 애플리케이션 상태 및 로컬 스토리지 저장
+      ============================================================ */
+      const state = {
+        screen: 'home',
+        stagePage: 0,
+        currentStageId: 1,
+        clearedStages: new Set(),
+        hintUsedStages: new Set(),
+        answerUsedStages: new Set(),
+        totalPlaySeconds: 0,
+        completedAt: null,
+        webhookUrl: DEFAULT_WEBHOOK_URL,
+        playerName: '',
+        soundEnabled: true,
+
+        paths: {},
+        history: [],
+        activeColor: null,
+        isDragging: false,
+        stageCompleted: false,
+
+        previewMode: null,
+        hintColorIdx: 0
+      };
+
+      function loadSavedState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed.clearedStages)) {
+              state.clearedStages = new Set(parsed.clearedStages.filter(n => n >= 1 && n <= 50));
+            }
+            if (Array.isArray(parsed.hintUsedStages)) {
+              state.hintUsedStages = new Set(parsed.hintUsedStages.filter(n => n >= 1 && n <= 50));
+            }
+            if (Array.isArray(parsed.answerUsedStages)) {
+              state.answerUsedStages = new Set(parsed.answerUsedStages.filter(n => n >= 1 && n <= 50));
+            }
+            if (typeof parsed.totalPlaySeconds === 'number' && parsed.totalPlaySeconds >= 0) {
+              state.totalPlaySeconds = parsed.totalPlaySeconds;
+            }
+            if (typeof parsed.completedAt === 'string') {
+              state.completedAt = parsed.completedAt;
+            }
+            if (typeof parsed.webhookUrl === 'string' && parsed.webhookUrl.trim()) {
+              state.webhookUrl = parsed.webhookUrl.trim();
+            }
+            if (typeof parsed.playerName === 'string') {
+              state.playerName = parsed.playerName;
+            }
+            if (typeof parsed.soundEnabled === 'boolean') {
+              state.soundEnabled = parsed.soundEnabled;
+            }
+            if (typeof parsed.currentStageId === 'number' && parsed.currentStageId >= 1 && parsed.currentStageId <= 50) {
+              state.currentStageId = parsed.currentStageId;
+            }
+          }
+          // 주소 뒤에 ?webhook=https://... 를 붙여 공유할 수도 있음
+          const params = new URLSearchParams(window.location.search);
+          const urlWebhook = params.get('webhook');
+          if (urlWebhook && urlWebhook.startsWith('https://')) {
+            state.webhookUrl = urlWebhook.trim();
+            saveState();
+          }
+        } catch (_) {}
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            clearedStages: Array.from(state.clearedStages),
+            hintUsedStages: Array.from(state.hintUsedStages),
+            answerUsedStages: Array.from(state.answerUsedStages),
+            totalPlaySeconds: state.totalPlaySeconds,
+            completedAt: state.completedAt,
+            webhookUrl: state.webhookUrl,
+            playerName: state.playerName,
+            soundEnabled: state.soundEnabled,
+            currentStageId: state.currentStageId
+          }));
+        } catch (_) {}
+      }
+
+      /* ============================================================
+         5. DOM 요소 참조
+      ============================================================ */
+      const el = {
+        screenHome: document.getElementById('screen-home'),
+        screenStages: document.getElementById('screen-stages'),
+        screenGame: document.getElementById('screen-game'),
+
+        todayDate: document.getElementById('today-date'),
+        playerNameInput: document.getElementById('player-name-input'),
+        btnOpenDriveSettings: document.getElementById('btn-open-drive-settings'),
+        driveStatusDot: document.getElementById('drive-status-dot'),
+        btnSoundToggle: document.getElementById('btn-sound-toggle'),
+        soundIcon: document.getElementById('sound-icon'),
+        soundLabel: document.getElementById('sound-label'),
+        btnResetProgress: document.getElementById('btn-reset-progress'),
+
+        homeProgressText: document.getElementById('home-progress-text'),
+        homeStampCount: document.getElementById('home-stamp-count'),
+        homeProgressBar: document.getElementById('home-progress-bar'),
+        btnHomeGrandCert: document.getElementById('btn-home-grand-cert'),
+        btnStartGame: document.getElementById('btn-start-game'),
+        btnStartLabel: document.getElementById('btn-start-label'),
+        btnStartSub: document.getElementById('btn-start-sub'),
+        btnOpenStages: document.getElementById('btn-open-stages'),
+        btnOpenRules: document.getElementById('btn-open-rules'),
+
+        btnStagesHome: document.getElementById('btn-stages-home'),
+        stagesClearedBadge: document.getElementById('stages-cleared-badge'),
+        stageTabs: Array.from(document.querySelectorAll('.stage-tab')),
+        stageGrid: document.getElementById('stage-grid'),
+
+        btnGameHome: document.getElementById('btn-game-home'),
+        btnGameStages: document.getElementById('btn-game-stages'),
+        gameStageTitle: document.getElementById('game-stage-title'),
+        gameGridBadge: document.getElementById('game-grid-badge'),
+        statusColors: document.getElementById('status-colors'),
+        statusCells: document.getElementById('status-cells'),
+        emptyCellsBanner: document.getElementById('empty-cells-banner'),
+        puzzleBoardWrap: document.getElementById('puzzle-board-wrap'),
+        puzzleSvg: document.getElementById('puzzle-svg'),
+        btnPrevStage: document.getElementById('btn-prev-stage'),
+        btnNextStage: document.getElementById('btn-next-stage'),
+        btnUndo: document.getElementById('btn-undo'),
+        btnReset: document.getElementById('btn-reset'),
+        btnHint: document.getElementById('btn-hint'),
+        btnToggleAnswer: document.getElementById('btn-toggle-answer'),
+
+        modalRules: document.getElementById('modal-rules'),
+        btnCloseRules: document.getElementById('btn-close-rules'),
+        btnCloseRulesX: document.getElementById('btn-close-rules-x'),
+
+        modalResetConfirm: document.getElementById('modal-reset-confirm'),
+        btnCancelReset: document.getElementById('btn-cancel-reset'),
+        btnConfirmReset: document.getElementById('btn-confirm-reset'),
+
+        modalClear: document.getElementById('modal-clear'),
+        confettiContainer: document.getElementById('confetti-container'),
+        clearTitle: document.getElementById('clear-title'),
+        clearSubtitle: document.getElementById('clear-subtitle'),
+        btnClearNext: document.getElementById('btn-clear-next'),
+        btnClearHome: document.getElementById('btn-clear-home'),
+
+        modalPreview: document.getElementById('modal-preview'),
+        previewBadge: document.getElementById('preview-badge'),
+        previewTitle: document.getElementById('preview-title'),
+        previewSubtitle: document.getElementById('preview-subtitle'),
+        previewSvg: document.getElementById('preview-svg'),
+        btnPreviewNextColor: document.getElementById('btn-preview-next-color'),
+        btnPreviewClose: document.getElementById('btn-preview-close'),
+        btnPreviewCloseX: document.getElementById('btn-preview-close-x'),
+
+        modalGrandClear: document.getElementById('modal-grand-clear'),
+        grandConfettiContainer: document.getElementById('grand-confetti-container'),
+        grandPlayerName: document.getElementById('grand-player-name'),
+        grandStatName: document.getElementById('grand-stat-name'),
+        grandStatTime: document.getElementById('grand-stat-time'),
+        grandStatAccuracy: document.getElementById('grand-stat-accuracy'),
+        grandStatHint: document.getElementById('grand-stat-hint'),
+        grandStatAnswer: document.getElementById('grand-stat-answer'),
+        grandStatDuration: document.getElementById('grand-stat-duration'),
+        grandSendStatus: document.getElementById('grand-send-status'),
+        btnGrandResend: document.getElementById('btn-grand-resend'),
+        btnGrandCopy: document.getElementById('btn-grand-copy'),
+        btnGrandHome: document.getElementById('btn-grand-home'),
+
+        modalDriveSettings: document.getElementById('modal-drive-settings'),
+        btnCloseDriveX: document.getElementById('btn-close-drive-x'),
+        inputWebhookUrl: document.getElementById('input-webhook-url'),
+        btnSaveWebhook: document.getElementById('btn-save-webhook'),
+        driveSettingsToast: document.getElementById('drive-settings-toast'),
+        btnTestWebhook: document.getElementById('btn-test-webhook'),
+        btnPreviewGrand: document.getElementById('btn-preview-grand'),
+        btnCopyGasCode: document.getElementById('btn-copy-gas-code'),
+      };
+
+      /* ============================================================
+         6. 화면 전환 및 렌더링
+      ============================================================ */
+      function showScreen(name) {
+        state.screen = name;
+        el.screenHome.classList.toggle('hidden', name !== 'home');
+        el.screenStages.classList.toggle('hidden', name !== 'stages');
+        el.screenGame.classList.toggle('hidden', name !== 'game');
+
+        if (name === 'home') renderHome();
+        if (name === 'stages') renderStages();
+      }
+
+      function getNextUnclearedStageId() {
+        for (let i = 1; i <= 50; i++) {
+          if (!state.clearedStages.has(i)) return i;
+        }
+        return 1;
+      }
+
+      function renderHome() {
+        const now = new Date();
+        el.todayDate.textContent = `${now.getMonth() + 1}월 ${now.getDate()}일`;
+        el.playerNameInput.value = state.playerName;
+
+        SoundFX.enabled = state.soundEnabled;
+        el.soundIcon.textContent = state.soundEnabled ? '🔊' : '🔇';
+        el.soundLabel.textContent = state.soundEnabled ? '효과음 켜짐' : '효과음 꺼짐';
+
+        el.driveStatusDot.className = state.webhookUrl
+          ? 'w-2.5 h-2.5 rounded-full bg-[#22C55E] ring-2 ring-[#BBF7D0]'
+          : 'w-2 h-2 rounded-full bg-[#CBD5E1]';
+
+        const cleared = state.clearedStages.size;
+        const pct = Math.round((cleared / 50) * 100);
+        el.homeProgressText.textContent = `${cleared} / 50 완료`;
+        el.homeStampCount.textContent = String(cleared);
+        el.homeProgressBar.style.width = `${pct}%`;
+        el.btnHomeGrandCert.classList.toggle('hidden', cleared < 50);
+
+        if (cleared === 0) {
+          el.btnStartLabel.textContent = '게임 시작하기';
+          el.btnStartSub.textContent = '1번 문제부터 차근차근 풀어봐요!';
+        } else if (cleared >= 50) {
+          el.btnStartLabel.textContent = '다시 도전하기';
+          el.btnStartSub.textContent = '와! 50문제를 모두 완료했어요 🎉';
+        } else {
+          const nextId = getNextUnclearedStageId();
+          el.btnStartLabel.textContent = '계속 풀기';
+          el.btnStartSub.textContent = `${nextId}번 문제부터 이어서 풀어봐요!`;
+        }
+      }
+
+      function renderStages() {
+        el.stagesClearedBadge.textContent = `${state.clearedStages.size} / 50`;
+
+        el.stageTabs.forEach((tab, idx) => {
+          const active = idx === state.stagePage;
+          tab.className = active
+            ? 'stage-tab flex-1 min-w-[110px] py-2.5 px-3 rounded-2xl font-bold text-sm sm:text-base transition-all bg-cBlue text-white shadow-sm'
+            : 'stage-tab flex-1 min-w-[110px] py-2.5 px-3 rounded-2xl font-bold text-sm sm:text-base transition-all bg-[#F5F7FB] text-muted hover:bg-[#E9EFF8]';
+        });
+
+        const startId = state.stagePage * 10 + 1;
+        const cards = [];
+
+        for (let id = startId; id < startId + 10; id++) {
+          const puzzle = PUZZLES[id - 1];
+          const cleared = state.clearedStages.has(id);
+          const dotsHtml = puzzle.colors
+            .map(c => `<span class="w-3.5 h-3.5 rounded-full inline-block border border-white shadow-sm" style="background:${c.color.hex}"></span>`)
+            .join('');
+
+          cards.push(`
+            <button
+              type="button"
+              data-stage-id="${id}"
+              class="stage-card btn-tactile-sm relative bg-white hover:bg-[#FFFDF7] rounded-3xl border-2 ${cleared ? 'border-[#F5B7BA]' : 'border-[#EAE1CC]'} shadow-card p-4 flex flex-col items-center justify-between gap-2.5 min-h-[126px] text-center"
+            >
+              <div class="w-full flex items-center justify-between">
+                <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-[#F4F5F8] text-muted">${puzzle.size}×${puzzle.size}</span>
+                ${cleared
+                  ? '<span class="w-8 h-8 rounded-full border-2 border-cRed text-cRed bg-[#FFF4F4] font-display text-[11px] flex items-center justify-center -rotate-12">확인</span>'
+                  : '<span class="text-xs font-bold text-[#C7BEA8]">미완료</span>'
+                }
+              </div>
+              <div class="font-display text-3xl text-ink leading-none">#${id}</div>
+              <div class="flex items-center justify-center gap-1">${dotsHtml}</div>
+            </button>
+          `);
+        }
+
+        el.stageGrid.innerHTML = cards.join('');
+        el.stageGrid.querySelectorAll('.stage-card').forEach(btn => {
+          btn.addEventListener('click', () => {
+            SoundFX.click();
+            loadStage(Number(btn.dataset.stageId));
+          });
+        });
+      }
+
+      /* ============================================================
+         7. 퍼즐 보드 로직 및 SVG 렌더링
+      ============================================================ */
+      function getCurrentPuzzle() {
+        return PUZZLES[state.currentStageId - 1];
+      }
+
+      function sameCell(a, b) {
+        return a && b && a[0] === b[0] && a[1] === b[1];
+      }
+
+      function isColorConnected(puzzle, colorId) {
+        const item = puzzle.colors.find(c => c.color.id === colorId);
+        const path = state.paths[colorId] || [];
+        if (!item || path.length < 2) return false;
+        const first = path[0];
+        const last = path[path.length - 1];
+        return (sameCell(first, item.start) && sameCell(last, item.end)) ||
+               (sameCell(first, item.end) && sameCell(last, item.start));
+      }
+
+      function clonePaths(pathsObj) {
+        const copy = {};
+        for (const key of Object.keys(pathsObj)) {
+          copy[key] = pathsObj[key].map(([r, c]) => [r, c]);
+        }
+        return copy;
+      }
+
+      function pushHistory() {
+        state.history.push(clonePaths(state.paths));
+        if (state.history.length > 40) state.history.shift();
+      }
+
+      function loadStage(id) {
+        state.currentStageId = Math.max(1, Math.min(50, id));
+        state.stagePage = Math.floor((state.currentStageId - 1) / 10);
+        saveState();
+
+        const puzzle = getCurrentPuzzle();
+        state.paths = {};
+        puzzle.colors.forEach(c => { state.paths[c.color.id] = []; });
+        state.history = [];
+        state.activeColor = null;
+        state.isDragging = false;
+        state.stageCompleted = false;
+        state.previewMode = null;
+
+        el.modalPreview.classList.add('hidden');
+        el.modalClear.classList.add('hidden');
+
+        showScreen('game');
+        renderPuzzleBoard();
+      }
+
+      function renderPuzzleBoard() {
+        const puzzle = getCurrentPuzzle();
+        const size = puzzle.size;
+        const svgSize = 400;
+        const cell = svgSize / size;
+
+        el.gameStageTitle.textContent = `1단계 - #${puzzle.id}`;
+        el.gameGridBadge.textContent = `${size}×${size}`;
+        el.btnPrevStage.disabled = puzzle.id <= 1;
+        el.btnNextStage.disabled = puzzle.id >= 50;
+
+        let connectedCount = 0;
+        const filledCells = new Set();
+
+        for (const item of puzzle.colors) {
+          if (isColorConnected(puzzle, item.color.id)) connectedCount++;
+          const p = state.paths[item.color.id] || [];
+          for (const [r, c] of p) filledCells.add(`${r},${c}`);
+        }
+
+        const totalCells = size * size;
+        el.statusColors.textContent = `${connectedCount}/${puzzle.colors.length}`;
+        el.statusCells.textContent = `${filledCells.size}/${totalCells}`;
+
+        if (connectedCount === puzzle.colors.length && filledCells.size < totalCells) {
+          el.emptyCellsBanner.classList.remove('hidden');
+        } else {
+          el.emptyCellsBanner.classList.add('hidden');
+        }
+
+        const parts = [];
+
+        // 1. 채워진 칸 배경 하이라이트
+        for (const item of puzzle.colors) {
+          const p = state.paths[item.color.id] || [];
+          for (const [r, c] of p) {
+            parts.push(`<rect x="${c * cell + 3}" y="${r * cell + 3}" width="${cell - 6}" height="${cell - 6}" rx="12" fill="${item.color.light}" opacity="0.65" />`);
+          }
+        }
+
+        // 2. 점선 격자
+        for (let i = 1; i < size; i++) {
+          const pos = i * cell;
+          parts.push(`<line x1="${pos}" y1="0" x2="${pos}" y2="${svgSize}" stroke="#E3DAC6" stroke-width="2" stroke-dasharray="5 5" />`);
+          parts.push(`<line x1="0" y1="${pos}" x2="${svgSize}" y2="${pos}" stroke="#E3DAC6" stroke-width="2" stroke-dasharray="5 5" />`);
+        }
+
+        // 3. 각 칸 중앙 가이드 점
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            const cx = c * cell + cell / 2;
+            const cy = r * cell + cell / 2;
+            parts.push(`<circle cx="${cx}" cy="${cy}" r="${size === 4 ? 5 : 4}" fill="#CFC6B2" />`);
+          }
+        }
+
+        // 4. 연결 선(파이프)
+        const strokeW = size === 4 ? 26 : 22;
+        for (const item of puzzle.colors) {
+          const p = state.paths[item.color.id] || [];
+          if (p.length >= 2) {
+            const d = p
+              .map(([r, c], idx) => `${idx === 0 ? 'M' : 'L'} ${c * cell + cell / 2} ${r * cell + cell / 2}`)
+              .join(' ');
+            parts.push(`<path d="${d}" fill="none" stroke="${item.color.hex}" stroke-width="${strokeW}" stroke-linecap="round" stroke-linejoin="round" opacity="0.92" />`);
+          }
+        }
+
+        // 5. 양 끝 컬러 점
+        const dotR = size === 4 ? 26 : 21;
+        for (const item of puzzle.colors) {
+          const connected = isColorConnected(puzzle, item.color.id);
+          [item.start, item.end].forEach(([r, c]) => {
+            const cx = c * cell + cell / 2;
+            const cy = r * cell + cell / 2;
+            const isActive = state.activeColor === item.color.id;
+            if (isActive) {
+              parts.push(`<circle cx="${cx}" cy="${cy}" r="${dotR + 7}" fill="${item.color.hex}" opacity="0.22" />`);
+            }
+            parts.push(`<circle cx="${cx}" cy="${cy}" r="${dotR}" fill="${item.color.hex}" stroke="#FFFFFF" stroke-width="4" />`);
+            parts.push(`<circle cx="${cx - dotR * 0.28}" cy="${cy - dotR * 0.28}" r="${dotR * 0.22}" fill="#FFFFFF" opacity="0.45" />`);
+            if (connected) {
+              parts.push(`<circle cx="${cx}" cy="${cy}" r="${dotR * 0.3}" fill="#FFFFFF" opacity="0.85" />`);
+            }
+          });
+        }
+
+        el.puzzleSvg.innerHTML = parts.join('');
+      }
+
+      /* ============================================================
+         7-B. 힌트 & 정답 미리보기 모달 렌더링
+      ============================================================ */
+      function renderPreviewModal() {
+        const puzzle = getCurrentPuzzle();
+        const size = puzzle.size;
+        const svgSize = 400;
+        const cell = svgSize / size;
+        const isHint = state.previewMode === 'hint';
+        const targetItem = puzzle.colors[state.hintColorIdx % puzzle.colors.length];
+
+        if (isHint) {
+          el.previewBadge.textContent = `💡 힌트 (${(state.hintColorIdx % puzzle.colors.length) + 1}/${puzzle.colors.length})`;
+          el.previewBadge.className = 'inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-[#F2FAEA] text-[#558A10] border border-[#CBEB9F] mb-1.5';
+          el.previewTitle.innerHTML = `<span class="inline-block w-4 h-4 rounded-full align-middle mr-1.5" style="background:${targetItem.color.hex}"></span>${targetItem.color.name} 길 힌트`;
+          el.previewSubtitle.textContent = '잠깐 보고 직접 그려보세요!';
+          el.btnPreviewNextColor.classList.remove('hidden');
+        } else {
+          el.previewBadge.textContent = '👁 전체 정답 보기';
+          el.previewBadge.className = 'inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-[#F3EEFF] text-cPurple border border-[#D7C4FF] mb-1.5';
+          el.previewTitle.textContent = `${puzzle.id}번 문제 전체 정답`;
+          el.previewSubtitle.textContent = '정답을 확인한 뒤 닫고 직접 연결해 보세요!';
+          el.btnPreviewNextColor.classList.add('hidden');
+        }
+
+        const parts = [];
+        const visibleItems = isHint ? [targetItem] : puzzle.colors;
+
+        for (const item of visibleItems) {
+          for (const [r, c] of item.solution) {
+            parts.push(`<rect x="${c * cell + 3}" y="${r * cell + 3}" width="${cell - 6}" height="${cell - 6}" rx="12" fill="${item.color.light}" opacity="0.7" />`);
+          }
+        }
+
+        for (let i = 1; i < size; i++) {
+          const pos = i * cell;
+          parts.push(`<line x1="${pos}" y1="0" x2="${pos}" y2="${svgSize}" stroke="#E3DAC6" stroke-width="2" stroke-dasharray="5 5" />`);
+          parts.push(`<line x1="0" y1="${pos}" x2="${svgSize}" y2="${pos}" stroke="#E3DAC6" stroke-width="2" stroke-dasharray="5 5" />`);
+        }
+
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            parts.push(`<circle cx="${c * cell + cell / 2}" cy="${r * cell + cell / 2}" r="${size === 4 ? 4.5 : 3.5}" fill="#CFC6B2" />`);
+          }
+        }
+
+        const strokeW = size === 4 ? 24 : 20;
+        for (const item of visibleItems) {
+          const d = item.solution
+            .map(([r, c], idx) => `${idx === 0 ? 'M' : 'L'} ${c * cell + cell / 2} ${r * cell + cell / 2}`)
+            .join(' ');
+          parts.push(`<path d="${d}" fill="none" stroke="${item.color.hex}" stroke-width="${strokeW}" stroke-linecap="round" stroke-linejoin="round" opacity="0.92" />`);
+        }
+
+        const dotR = size === 4 ? 24 : 19;
+        for (const item of puzzle.colors) {
+          const dimmed = isHint && item.color.id !== targetItem.color.id;
+          [item.start, item.end].forEach(([r, c]) => {
+            const cx = c * cell + cell / 2;
+            const cy = r * cell + cell / 2;
+            parts.push(`<circle cx="${cx}" cy="${cy}" r="${dotR}" fill="${item.color.hex}" stroke="#FFFFFF" stroke-width="3.5" opacity="${dimmed ? 0.45 : 1}" />`);
+            if (!dimmed) {
+              parts.push(`<circle cx="${cx - dotR * 0.28}" cy="${cy - dotR * 0.28}" r="${dotR * 0.22}" fill="#FFFFFF" opacity="0.45" />`);
+            }
+          });
+        }
+
+        el.previewSvg.innerHTML = parts.join('');
+      }
+
+      function openHintModal() {
+        const puzzle = getCurrentPuzzle();
+        if (!state.clearedStages.has(puzzle.id)) {
+          state.hintUsedStages.add(puzzle.id);
+          saveState();
+        }
+        const unsolvedIdx = puzzle.colors.findIndex(item => !isColorConnected(puzzle, item.color.id));
+        state.hintColorIdx = unsolvedIdx !== -1 ? unsolvedIdx : 0;
+        state.previewMode = 'hint';
+        renderPreviewModal();
+        el.modalPreview.classList.remove('hidden');
+      }
+
+      function openAnswerModal() {
+        const puzzle = getCurrentPuzzle();
+        if (!state.clearedStages.has(puzzle.id)) {
+          state.answerUsedStages.add(puzzle.id);
+          saveState();
+        }
+        state.previewMode = 'answer';
+        renderPreviewModal();
+        el.modalPreview.classList.remove('hidden');
+      }
+
+      function closePreviewModal() {
+        state.previewMode = null;
+        el.modalPreview.classList.add('hidden');
+      }
+
+      /* ============================================================
+         7-C. 완료 통계 계산 및 Google 드라이브 전송
+      ============================================================ */
+      function formatDateTimeKorean(date) {
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+      }
+
+      function formatDurationKorean(totalSec) {
+        const mins = Math.floor(totalSec / 60);
+        const secs = totalSec % 60;
+        return mins > 0 ? `${mins}분 ${secs}초` : `${secs}초`;
+      }
+
+      function getCompletionStats(isPreviewMode = false) {
+        const clearedCount = isPreviewMode ? 50 : state.clearedStages.size;
+        const assistedStages = new Set([...state.hintUsedStages, ...state.answerUsedStages]);
+        const selfSolvedCount = Math.max(0, clearedCount - assistedStages.size);
+        const accuracyRate = clearedCount > 0 ? Math.round((selfSolvedCount / clearedCount) * 100) : 0;
+
+        return {
+          name: state.playerName.trim() || '이름 미입력',
+          completedAt: state.completedAt || formatDateTimeKorean(new Date()),
+          clearedCount,
+          selfSolvedCount,
+          accuracyRate,
+          hintCount: state.hintUsedStages.size,
+          answerCount: state.answerUsedStages.size,
+          playTimeText: formatDurationKorean(state.totalPlaySeconds)
+        };
+      }
+
+      function copyTextToClipboard(text) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          ta.style.top = '0';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          const ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          return ok;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function showDriveToast(message, isSuccess = true) {
+        el.driveSettingsToast.textContent = message;
+        el.driveSettingsToast.className = isSuccess
+          ? 'rounded-2xl px-4 py-2.5 text-xs sm:text-sm font-bold mb-4 bg-[#EEF8F0] text-[#1E7E34] border border-[#BFE6C7]'
+          : 'rounded-2xl px-4 py-2.5 text-xs sm:text-sm font-bold mb-4 bg-[#FFF2F2] text-cRed border border-[#FAD2D4]';
+        el.driveSettingsToast.classList.remove('hidden');
+      }
+
+      function setGrandStatus(message, tone = 'neutral') {
+        const styles = {
+          neutral: 'bg-[#F4F6FA] text-muted border-[#E2E7F0]',
+          success: 'bg-[#EEF8F0] text-[#1E7E34] border-[#BFE6C7]',
+          warn:    'bg-[#FFF6E0] text-[#9E6800] border-[#F2D99C]',
+          error:   'bg-[#FFF2F2] text-cRed border-[#FAD2D4]'
+        };
+        el.grandSendStatus.textContent = message;
+        el.grandSendStatus.className = `rounded-2xl px-4 py-2.5 text-xs sm:text-sm font-bold mb-5 border ${styles[tone] || styles.neutral}`;
+      }
+
+      async function sendResultToGoogleDrive(stats, onStatus) {
+        const url = (state.webhookUrl || '').trim();
+        if (!url) {
+          if (onStatus) onStatus('⚠️ 아직 Google 드라이브가 연동되지 않았어요. 홈 화면 상단 [☁️ 드라이브 연동]에서 URL을 등록해 주세요.', 'warn');
+          return false;
+        }
+
+        if (onStatus) onStatus('📤 Google 드라이브로 결과를 전송하는 중...', 'neutral');
+        try {
+          await fetch(url, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(stats)
+          });
+          if (onStatus) onStatus('✅ 선생님 Google 드라이브로 결과가 전송되었어요!', 'success');
+          return true;
+        } catch (_) {
+          if (onStatus) onStatus('❌ 전송에 실패했어요. 인터넷 연결과 URL을 확인한 뒤 다시 눌러 주세요.', 'error');
+          return false;
+        }
+      }
+
+      function launchConfettiInto(container, count = 48) {
+        container.innerHTML = '';
+        const colors = ['#FF595E', '#1982C4', '#FFCA3A', '#8AC926', '#9B5DE5', '#FF924C'];
+        for (let i = 0; i < count; i++) {
+          const piece = document.createElement('div');
+          piece.className = 'confetti-piece rounded-sm';
+          piece.style.left = `${Math.random() * 100}%`;
+          piece.style.width = `${8 + Math.random() * 9}px`;
+          piece.style.height = `${10 + Math.random() * 10}px`;
+          piece.style.backgroundColor = colors[i % colors.length];
+          piece.style.animationDelay = `${Math.random() * 0.6}s`;
+          container.appendChild(piece);
+        }
+      }
+
+      function openGrandClearModal(autoSend = false, isPreviewMode = false) {
+        const stats = getCompletionStats(isPreviewMode);
+        el.grandPlayerName.textContent = stats.name;
+        el.grandStatName.textContent = stats.name;
+        el.grandStatTime.textContent = stats.completedAt;
+        el.grandStatAccuracy.textContent = `${stats.accuracyRate}% (${stats.selfSolvedCount}/${stats.clearedCount})`;
+        el.grandStatHint.textContent = String(stats.hintCount);
+        el.grandStatAnswer.textContent = String(stats.answerCount);
+        el.grandStatDuration.textContent = stats.playTimeText;
+
+        launchConfettiInto(el.grandConfettiContainer, 60);
+        el.modalGrandClear.classList.remove('hidden');
+
+        if (autoSend && !isPreviewMode) {
+          sendResultToGoogleDrive(stats, setGrandStatus);
+        } else if (isPreviewMode) {
+          setGrandStatus('👀 미리보기 화면입니다. 실제 50문제 완료 시 드라이브로 자동 전송됩니다!', 'warn');
+        } else if (state.webhookUrl) {
+          setGrandStatus('☁️ [드라이브 전송] 버튼을 눌러 결과를 다시 보낼 수 있어요.', 'neutral');
+        } else {
+          setGrandStatus('💡 홈 상단 [☁️ 드라이브 연동]을 설정하면 완료 시 자동 전송됩니다.', 'warn');
+        }
+      }
+
+      function launchConfetti() {
+        launchConfettiInto(el.confettiContainer, 36);
+      }
+
+      function checkCompletion() {
+        if (state.stageCompleted) return;
+        const puzzle = getCurrentPuzzle();
+        const totalCells = puzzle.size * puzzle.size;
+        const filled = new Set();
+
+        for (const item of puzzle.colors) {
+          if (!isColorConnected(puzzle, item.color.id)) return;
+          for (const [r, c] of state.paths[item.color.id]) {
+            filled.add(`${r},${c}`);
+          }
+        }
+
+        if (filled.size !== totalCells) return;
+
+        const wasAllCleared = state.clearedStages.size >= 50;
+        state.stageCompleted = true;
+        state.isDragging = false;
+        state.activeColor = null;
+        state.clearedStages.add(puzzle.id);
+
+        const isNowAllCleared = state.clearedStages.size >= 50;
+        if (isNowAllCleared && !wasAllCleared) {
+          state.completedAt = formatDateTimeKorean(new Date());
+        }
+        saveState();
+
+        renderPuzzleBoard();
+        SoundFX.clear();
+
+        // 50문제를 모두 완료한 순간: 전용 완주 축하 화면 + Google 드라이브 자동 전송
+        if (isNowAllCleared && !wasAllCleared) {
+          setTimeout(() => {
+            openGrandClearModal(true, false);
+          }, 260);
+          return;
+        }
+
+        launchConfetti();
+        el.clearTitle.textContent = `${puzzle.id}번 문제 완료!`;
+        if (puzzle.id >= 50) {
+          el.clearSubtitle.textContent = '50번 문제를 풀었어요! 남은 문제가 있다면 마저 도전해 보세요.';
+          el.btnClearNext.textContent = '📋 전체 목록 보기';
+        } else {
+          el.clearSubtitle.textContent = '모든 색을 빈칸 없이 완벽하게 연결했어요!';
+          el.btnClearNext.textContent = '다음 문제 풀기 ▶';
+        }
+
+        setTimeout(() => {
+          el.modalClear.classList.remove('hidden');
+        }, 220);
+      }
+
+      /* ============================================================
+         8. 터치 / 스타일러스 펜 / 마우스 드래그 처리
+      ============================================================ */
+      function getCellFromPointer(e) {
+        const puzzle = getCurrentPuzzle();
+        const rect = el.puzzleSvg.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        if (x < 0 || y < 0 || x > rect.width || y > rect.height) return null;
+        const c = Math.min(puzzle.size - 1, Math.max(0, Math.floor((x / rect.width) * puzzle.size)));
+        const r = Math.min(puzzle.size - 1, Math.max(0, Math.floor((y / rect.height) * puzzle.size)));
+        return [r, c];
+      }
+
+      function findEndpointColor(puzzle, cellCoord) {
+        for (const item of puzzle.colors) {
+          if (sameCell(item.start, cellCoord) || sameCell(item.end, cellCoord)) {
+            return item.color.id;
+          }
+        }
+        return null;
+      }
+
+      function findPathOwnerAt(cellCoord) {
+        for (const [colorId, pts] of Object.entries(state.paths)) {
+          const idx = pts.findIndex(pt => sameCell(pt, cellCoord));
+          if (idx !== -1) return { colorId, idx };
+        }
+        return null;
+      }
+
+      function triggerShake() {
+        el.puzzleBoardWrap.classList.remove('animate-shake');
+        void el.puzzleBoardWrap.offsetWidth;
+        el.puzzleBoardWrap.classList.add('animate-shake');
+      }
+
+      el.puzzleBoardWrap.addEventListener('pointerdown', (e) => {
+        if (state.stageCompleted) return;
+        e.preventDefault();
+
+        const cellCoord = getCellFromPointer(e);
+        if (!cellCoord) return;
+
+        const puzzle = getCurrentPuzzle();
+        const endpointColor = findEndpointColor(puzzle, cellCoord);
+
+        if (endpointColor) {
+          pushHistory();
+          state.paths[endpointColor] = [cellCoord];
+          state.activeColor = endpointColor;
+          state.isDragging = true;
+          try { el.puzzleBoardWrap.setPointerCapture(e.pointerId); } catch (_) {}
+          SoundFX.pop();
+          renderPuzzleBoard();
+          return;
+        }
+
+        const owner = findPathOwnerAt(cellCoord);
+        if (owner) {
+          pushHistory();
+          state.paths[owner.colorId] = state.paths[owner.colorId].slice(0, owner.idx + 1);
+          state.activeColor = owner.colorId;
+          state.isDragging = true;
+          try { el.puzzleBoardWrap.setPointerCapture(e.pointerId); } catch (_) {}
+          SoundFX.pop();
+          renderPuzzleBoard();
+        }
+      });
+
+      el.puzzleBoardWrap.addEventListener('pointermove', (e) => {
+        if (!state.isDragging || !state.activeColor || state.stageCompleted) return;
+        e.preventDefault();
+
+        const cellCoord = getCellFromPointer(e);
+        if (!cellCoord) return;
+
+        const puzzle = getCurrentPuzzle();
+        const path = state.paths[state.activeColor];
+        if (!path || path.length === 0) return;
+
+        const last = path[path.length - 1];
+        if (sameCell(last, cellCoord)) return;
+
+        // 같은 선의 이전 칸으로 되돌아가기
+        const existingIdx = path.findIndex(pt => sameCell(pt, cellCoord));
+        if (existingIdx !== -1) {
+          state.paths[state.activeColor] = path.slice(0, existingIdx + 1);
+          SoundFX.step(state.paths[state.activeColor].length);
+          renderPuzzleBoard();
+          return;
+        }
+
+        // 상하좌우 1칸 이동만 허용
+        const dist = Math.abs(cellCoord[0] - last[0]) + Math.abs(cellCoord[1] - last[1]);
+        if (dist !== 1) return;
+
+        // 이미 끝점까지 연결된 경우 추가 연장 차단
+        if (isColorConnected(puzzle, state.activeColor)) return;
+
+        // 다른 색의 끝점 통과 차단
+        const epColor = findEndpointColor(puzzle, cellCoord);
+        if (epColor && epColor !== state.activeColor) {
+          SoundFX.block();
+          triggerShake();
+          return;
+        }
+
+        // 다른 색의 선 교차 차단
+        const owner = findPathOwnerAt(cellCoord);
+        if (owner && owner.colorId !== state.activeColor) {
+          SoundFX.block();
+          triggerShake();
+          return;
+        }
+
+        // 유효 이동 반영
+        path.push(cellCoord);
+        if (isColorConnected(puzzle, state.activeColor)) {
+          SoundFX.connect();
+        } else {
+          SoundFX.step(path.length);
+        }
+
+        renderPuzzleBoard();
+        checkCompletion();
+      });
+
+      function endDrag() {
+        if (!state.isDragging) return;
+        if (state.activeColor && state.paths[state.activeColor] && state.paths[state.activeColor].length <= 1) {
+          state.paths[state.activeColor] = [];
+        }
+        state.isDragging = false;
+        state.activeColor = null;
+        renderPuzzleBoard();
+      }
+
+      el.puzzleBoardWrap.addEventListener('pointerup', endDrag);
+      el.puzzleBoardWrap.addEventListener('pointercancel', endDrag);
+
+      /* ============================================================
+         9. 버튼 이벤트 리스너 연결
+      ============================================================ */
+      el.playerNameInput.addEventListener('input', (e) => {
+        state.playerName = e.target.value;
+        saveState();
+      });
+
+      el.btnSoundToggle.addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        SoundFX.enabled = state.soundEnabled;
+        saveState();
+        renderHome();
+        if (state.soundEnabled) SoundFX.click();
+      });
+
+      el.btnResetProgress.addEventListener('click', () => {
+        SoundFX.click();
+        el.modalResetConfirm.classList.remove('hidden');
+      });
+
+      el.btnCancelReset.addEventListener('click', () => {
+        SoundFX.click();
+        el.modalResetConfirm.classList.add('hidden');
+      });
+
+      el.btnConfirmReset.addEventListener('click', () => {
+        SoundFX.click();
+        state.clearedStages.clear();
+        state.hintUsedStages.clear();
+        state.answerUsedStages.clear();
+        state.totalPlaySeconds = 0;
+        state.completedAt = null;
+        state.currentStageId = 1;
+        saveState();
+        el.modalResetConfirm.classList.add('hidden');
+        renderHome();
+      });
+
+      el.btnHomeGrandCert.addEventListener('click', () => {
+        SoundFX.click();
+        openGrandClearModal(false, false);
+      });
+
+      // Google 드라이브 설정 모달 제어
+      el.btnOpenDriveSettings.addEventListener('click', () => {
+        SoundFX.click();
+        el.inputWebhookUrl.value = state.webhookUrl || '';
+        el.driveSettingsToast.classList.add('hidden');
+        el.modalDriveSettings.classList.remove('hidden');
+      });
+
+      el.btnCloseDriveX.addEventListener('click', () => {
+        SoundFX.click();
+        el.modalDriveSettings.classList.add('hidden');
+      });
+
+      el.modalDriveSettings.addEventListener('click', () => {
+        SoundFX.click();
+        el.modalDriveSettings.classList.add('hidden');
+      });
+
+      el.btnSaveWebhook.addEventListener('click', () => {
+        SoundFX.click();
+        const val = el.inputWebhookUrl.value.trim();
+        if (val && !val.startsWith('https://')) {
+          showDriveToast('⚠️ https:// 로 시작하는 Google Apps Script 웹 앱 URL을 입력해 주세요.', false);
+          return;
+        }
+        state.webhookUrl = val;
+        saveState();
+        renderHome();
+        showDriveToast(val ? '✅ Google 드라이브 연동 URL이 저장되었어요!' : 'ℹ️ 연동 URL이 해제되었어요.', true);
+      });
+
+      el.btnCopyGasCode.addEventListener('click', () => {
+        SoundFX.click();
+        const ok = copyTextToClipboard(GAS_SCRIPT_CODE);
+        showDriveToast(
+          ok ? '📋 Apps Script 코드가 복사되었어요! 스프레드시트 Apps Script에 붙여넣어 주세요.' : '❌ 복사에 실패했어요.',
+          ok
+        );
+      });
+
+      el.btnTestWebhook.addEventListener('click', async () => {
+        SoundFX.click();
+        const val = el.inputWebhookUrl.value.trim();
+        if (!val || !val.startsWith('https://')) {
+          showDriveToast('⚠️ 먼저 Google Apps Script 웹 앱 URL을 입력하고 저장해 주세요.', false);
+          return;
+        }
+        state.webhookUrl = val;
+        saveState();
+        renderHome();
+
+        const sampleStats = {
+          name: (state.playerName.trim() || '테스트 학생') + ' (테스트)',
+          completedAt: formatDateTimeKorean(new Date()),
+          clearedCount: 50,
+          selfSolvedCount: 48,
+          accuracyRate: 96,
+          hintCount: 2,
+          answerCount: 0,
+          playTimeText: '12분 30초'
+        };
+        await sendResultToGoogleDrive(sampleStats, (msg, tone) => {
+          showDriveToast(msg, tone === 'success' || tone === 'neutral');
+        });
+      });
+
+      el.btnPreviewGrand.addEventListener('click', () => {
+        SoundFX.click();
+        el.modalDriveSettings.classList.add('hidden');
+        SoundFX.clear();
+        openGrandClearModal(false, true);
+      });
+
+      // 완주 축하 모달 제어
+      el.btnGrandResend.addEventListener('click', () => {
+        SoundFX.click();
+        const isPreview = state.clearedStages.size < 50;
+        const stats = getCompletionStats(isPreview);
+        sendResultToGoogleDrive(stats, setGrandStatus);
+      });
+
+      el.btnGrandCopy.addEventListener('click', () => {
+        SoundFX.click();
+        const isPreview = state.clearedStages.size < 50;
+        const s = getCompletionStats(isPreview);
+        const text = `[컬러링크 1단계 완주 결과]\n이름: ${s.name}\n완성 시각: ${s.completedAt}\n완료 문제: ${s.clearedCount}/50\n스스로 푼 정답률: ${s.accuracyRate}% (${s.selfSolvedCount}/${s.clearedCount})\n힌트 사용: ${s.hintCount}문제 / 정답보기: ${s.answerCount}문제\n총 풀이 시간: ${s.playTimeText}`;
+        const ok = copyTextToClipboard(text);
+        setGrandStatus(ok ? '📋 결과가 복사되었어요! 메시지나 문서에 붙여넣기 할 수 있어요.' : '❌ 복사에 실패했어요.', ok ? 'success' : 'error');
+      });
+
+      el.btnGrandHome.addEventListener('click', () => {
+        SoundFX.click();
+        el.modalGrandClear.classList.add('hidden');
+        showScreen('home');
+      });
+
+      // 홈 화면 주요 버튼 및 놀이 방법 모달
+      el.btnStartGame.addEventListener('click', () => {
+        SoundFX.click();
+        loadStage(getNextUnclearedStageId());
+      });
+
+      el.btnOpenStages.addEventListener('click', () => {
+        SoundFX.click();
+        state.stagePage = Math.floor((getNextUnclearedStageId() - 1) / 10);
+        showScreen('stages');
+      });
+
+      el.btnOpenRules.addEventListener('click', () => {
+        SoundFX.click();
+        el.modalRules.classList.remove('hidden');
+      });
+
+      el.btnCloseRules.addEventListener('click', () => {
+        SoundFX.click();
+        el.modalRules.classList.add('hidden');
+      });
+
+      el.btnCloseRulesX.addEventListener('click', () => {
+        SoundFX.click();
+        el.modalRules.classList.add('hidden');
+      });
+
+      el.modalRules.addEventListener('click', (e) => {
+        if (e.target === el.modalRules) {
+          SoundFX.click();
+          el.modalRules.classList.add('hidden');
+        }
+      });
+
+      el.btnStagesHome.addEventListener('click', () => {
+        SoundFX.click();
+        showScreen('home');
+      });
+
+      el.stageTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          SoundFX.click();
+          state.stagePage = Number(tab.dataset.page);
+          renderStages();
+        });
+      });
+
+      el.btnGameHome.addEventListener('click', () => {
+        SoundFX.click();
+        showScreen('home');
+      });
+
+      el.btnGameStages.addEventListener('click', () => {
+        SoundFX.click();
+        showScreen('stages');
+      });
+
+      el.btnPrevStage.addEventListener('click', () => {
+        if (state.currentStageId > 1) {
+          SoundFX.click();
+          loadStage(state.currentStageId - 1);
+        }
+      });
+
+      el.btnNextStage.addEventListener('click', () => {
+        if (state.currentStageId < 50) {
+          SoundFX.click();
+          loadStage(state.currentStageId + 1);
+        }
+      });
+
+      el.btnUndo.addEventListener('click', () => {
+        if (state.history.length === 0) return;
+        SoundFX.click();
+        state.paths = state.history.pop();
+        renderPuzzleBoard();
+      });
+
+      el.btnReset.addEventListener('click', () => {
+        SoundFX.click();
+        const puzzle = getCurrentPuzzle();
+        pushHistory();
+        puzzle.colors.forEach(c => { state.paths[c.color.id] = []; });
+        renderPuzzleBoard();
+      });
+
+      el.btnHint.addEventListener('click', () => {
+        if (state.stageCompleted) return;
+        SoundFX.click();
+        openHintModal();
+      });
+
+      el.btnToggleAnswer.addEventListener('click', () => {
+        SoundFX.click();
+        openAnswerModal();
+      });
+
+      el.btnPreviewNextColor.addEventListener('click', () => {
+        SoundFX.click();
+        const puzzle = getCurrentPuzzle();
+        state.hintColorIdx = (state.hintColorIdx + 1) % puzzle.colors.length;
+        renderPreviewModal();
+      });
+
+      el.btnPreviewClose.addEventListener('click', () => {
+        SoundFX.click();
+        closePreviewModal();
+      });
+
+      el.btnPreviewCloseX.addEventListener('click', () => {
+        SoundFX.click();
+        closePreviewModal();
+      });
+
+      el.modalPreview.addEventListener('click', () => {
+        SoundFX.click();
+        closePreviewModal();
+      });
+
+      el.btnClearNext.addEventListener('click', () => {
+        SoundFX.click();
+        el.modalClear.classList.add('hidden');
+        if (state.currentStageId < 50) {
+          loadStage(state.currentStageId + 1);
+        } else {
+          showScreen('stages');
+        }
+      });
+
+      el.btnClearHome.addEventListener('click', () => {
+        SoundFX.click();
+        el.modalClear.classList.add('hidden');
+        showScreen('home');
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          el.modalRules.classList.add('hidden');
+          el.modalResetConfirm.classList.add('hidden');
+          el.modalDriveSettings.classList.add('hidden');
+          closePreviewModal();
+        }
+      });
+
+      // 문제 풀이 중 경과 시간(초) 기록
+      setInterval(() => {
+        const modalOpen =
+          !el.modalPreview.classList.contains('hidden') ||
+          !el.modalClear.classList.contains('hidden') ||
+          !el.modalGrandClear.classList.contains('hidden') ||
+          !el.modalRules.classList.contains('hidden');
+        if (state.screen === 'game' && !state.stageCompleted && !modalOpen) {
+          state.totalPlaySeconds++;
+        }
+      }, 1000);
+
+      /* ============================================================
+         10. 앱 초기화
+      ============================================================ */
+      window.addEventListener('load', () => {
+        loadSavedState();
+        showScreen('home');
+      });
+    })();
+  </script>
+</body>
+</html>
